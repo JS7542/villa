@@ -69,7 +69,19 @@ jobs:
           sudo test -f logs/nginx/error.log
           sudo test -f logs/mysql/slow.log
           sudo test -f logs/fastapi/error.log
-      - name: Recreate containers and check persistent data
+      - name: Restore synthetic smoke data into an isolated CI schema
+        run: |
+          set -eo pipefail
+          docker compose exec -T mysql sh -ec 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -e "CREATE DATABASE villa_restore_test"'
+          docker compose exec -T mysql sh -ec 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqldump -uroot --single-transaction --no-tablespaces --set-gtid-purged=OFF "$MYSQL_DATABASE"' |
+            docker compose exec -T mysql sh -ec 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot villa_restore_test'
+          docker compose exec -T mysql sh -ec 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot villa_restore_test -Nse "SELECT COUNT(*) FROM board_posts WHERE title=\"Compose smoke\""' | grep -qx 1
+      - name: Restart in production mode without bootstrap and check persistent data
+        env:
+          VILLA_ENV: production
+          COOKIE_SECURE: "true"
+          BOOTSTRAP_ENABLED: "false"
+          BOOTSTRAP_PASSWORD: ""
         run: |
           docker compose down
           docker compose up -d --no-build --wait --wait-timeout 240

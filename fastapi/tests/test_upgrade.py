@@ -19,7 +19,7 @@ def test_existing_spring_mysql_data(application):
     engine = app.state.engine
     metadata.drop_all(engine)
     root = Path(__file__).resolve().parents[2]
-    migration_dir = root / "legacy/spring/src/main/resources/db/migration"
+    migration_dir = Path(__file__).parent / "fixtures/spring_mysql"
     with engine.begin() as connection:
         for version in (
             "V1__legacy_schema.sql",
