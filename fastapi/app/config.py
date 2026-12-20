@@ -6,6 +6,7 @@ from sqlalchemy import URL
 
 @dataclass
 class Settings:
+    environment: str = field(default_factory=lambda: os.getenv("VILLA_ENV", "development"))
     database_url: str = field(
         default_factory=lambda: (
             os.getenv("DATABASE_URL", "")
@@ -34,3 +35,20 @@ class Settings:
     )
     bootstrap_login: str = field(default_factory=lambda: os.getenv("BOOTSTRAP_LOGIN_ID", ""))
     bootstrap_password: str = field(default_factory=lambda: os.getenv("BOOTSTRAP_PASSWORD", ""))
+
+    def __post_init__(self):
+        if self.environment not in {"development", "production"}:
+            raise ValueError("VILLA_ENV must be development or production")
+        if self.max_guests < 0 or (self.environment == "production" and not self.max_guests):
+            raise ValueError("VILLA_MAX_GUESTS must be positive in production and never negative")
+        if self.environment == "production" and not self.cookie_secure:
+            raise ValueError("Set COOKIE_SECURE=true and configure HTTPS for production")
+        if self.bootstrap_enabled:
+            if (
+                not self.bootstrap_login.strip()
+                or not self.bootstrap_password.strip()
+                or self.bootstrap_password == "replace-with-an-admin-password"
+            ):
+                raise ValueError("Set a bootstrap login and a new BOOTSTRAP_PASSWORD")
+        elif self.environment == "production" and self.bootstrap_password:
+            raise ValueError("Remove BOOTSTRAP_PASSWORD after initialization")

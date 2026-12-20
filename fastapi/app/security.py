@@ -213,7 +213,11 @@ def revoke(connection, user_id):
 
 def bootstrap(connection, settings):
     lock(connection)
-    if not settings.bootstrap_enabled or connection.execute(select(users.c.id).limit(1)).first():
+    if connection.execute(select(users.c.id).limit(1)).first():
+        return
+    if not settings.bootstrap_enabled:
+        if settings.environment == "production":
+            raise RuntimeError("Empty database: check the volume before enabling BOOTSTRAP_ENABLED")
         return
     login, password = (
         normalize(settings.bootstrap_login),

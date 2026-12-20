@@ -27,8 +27,7 @@ villa/
 │   ├── nginx/                     # access.log, error.log
 │   └── fastapi/                   # app.log, access.log, error.log
 ├── scripts/
-├── docs/
-└── legacy/spring/                 # 이전 Java 구현과 배포 파일 보관
+└── docs/
 ```
 
 ## 실행
@@ -37,7 +36,9 @@ Docker Engine과 Compose v2 이상이 필요합니다. 호스트에 Python·Java
 
 ```sh
 cp .env.example .env
-# .env에서 DB 비밀번호 2개, 최초 관리자 비밀번호, 실제 정원을 설정
+# 서로 다른 DB 비밀번호 2개와 실제 정원 설정. 신규 설치 시에만
+# BOOTSTRAP_ENABLED=true, BOOTSTRAP_LOGIN_ID와 BOOTSTRAP_PASSWORD 설정
+docker compose config --quiet
 docker compose up -d --build --wait
 ```
 
@@ -47,7 +48,7 @@ Windows PowerShell에서는 첫 줄을 `Copy-Item .env.example .env`로 실행�
 - 관리자: `.env`의 `BOOTSTRAP_LOGIN_ID` / `BOOTSTRAP_PASSWORD`로 로그인 → 관리 메뉴
 - `VILLA_MAX_GUESTS=0`은 정원 미설정 상태로 **예약이 차단**됩니다. 실제 정원을 입력하세요.
 - 최초 관리자 생성 후 `BOOTSTRAP_ENABLED=false`로 바꾸고 관리자 비밀번호 환경변수를 지운 뒤 `docker compose up -d`를 실행하세요. 사용자가 있으면 bootstrap은 기존 계정을 변경하지 않고 건너뜁니다.
-- 기본 구성은 HTTP입니다. HTTPS를 붙이면 `COOKIE_SECURE=true`로 설정하세요.
+- 기본값은 로컬 HTTP입니다. 공개 전 [운영 체크리스트](docs/OPERATIONS.md)를 따라 HTTPS, `VILLA_ENV=production`, `COOKIE_SECURE=true`를 모두 설정하세요.
 
 MySQL 초기화가 끝나고 준비 상태 검사를 통과하면 FastAPI가 시작되고, 그 다음 Nginx가 시작됩니다. 외부에는 Nginx 포트만 공개됩니다. 준비 순서 설정은 [Docker Compose 공식 문서](https://docs.docker.com/compose/how-tos/startup-order/)를 따릅니다.
 
@@ -95,7 +96,7 @@ docker compose up -d --no-build --wait
 - 예약 변경 이력, 관리자 연락 완료·예약자 확인
 - 가족 게시판 목록·작성·조회·수정·삭제, 권한 검증과 20건 단위 조회
 
-기존 URL과 화면 흐름을 유지하고 Thymeleaf를 Jinja2로 전환했습니다. 이전 Spring/Gradle/Render/PostgreSQL 파일은 `legacy/spring/`에 보관하고 새 배포에서는 사용하지 않습니다. 기존 MySQL 데이터가 있으면 [이전 안내](docs/MIGRATION.md)를 먼저 확인하세요. PostgreSQL 데이터 자동 이전은 포함하지 않습니다.
+기존 URL과 화면 흐름을 유지하고 Thymeleaf를 Jinja2로 전환했습니다. 이전 구현의 Git 위치와 테스트 SQL 출처는 [이전 안내](docs/MIGRATION.md)에 기록했습니다. 기존 MySQL 데이터가 있으면 [이전 안내](docs/MIGRATION.md)를 먼저 확인하세요. PostgreSQL 데이터 자동 이전은 포함하지 않습니다.
 
 ## 로그와 운영
 
@@ -116,7 +117,8 @@ python -m pip install -r fastapi/requirements-dev.txt
 python -m pytest fastapi/tests -q
 ruff check fastapi
 npm test
-docker compose --env-file .env.example config --quiet
+# DB 비밀번호를 채운 .env 필요
+docker compose config --quiet
 ```
 
 기본 API 테스트는 임시 SQLite DB를 사용합니다. 실제 MySQL 검증은 전용 `*_test` DB를 지정해 실행합니다. 이 DB의 테이블은 테스트마다 삭제·초기화됩니다.

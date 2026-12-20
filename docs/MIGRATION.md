@@ -22,3 +22,13 @@ docker compose exec -T mysql rm /tmp/fastapi-sessions.sql
 처음부터 FastAPI init로 만든 DB에는 `app_sessions`가 이미 있으므로 upgrade SQL을 실행하지 않습니다. 기존 덤프에 해당 테이블이 있으면 생성 여부를 먼저 확인하세요. 기존 MySQL 볼륨을 그대로 연결할 때도 계정 비밀번호 환경변수는 DB 내부 비밀번호를 변경하지 않으므로 기존 계정과 일치시켜야 합니다.
 
 Render/Supabase PostgreSQL 데이터의 자동 이전은 포함하지 않습니다. PostgreSQL에서 넘어오는 경우 별도 데이터 변환이 필요합니다.
+
+## 정리 내역과 복구 기준
+
+기준 커밋 `2be1fc23c2e75b2ea44c22ffbf8af90cae3b0324`의 144개 파일 중 legacy 아래 90개를 검토했습니다. 현행 Compose 빌드는 fastapi, mysql, nginx만 사용합니다. 별도 Java 앱과 Gradle, 과거 배포 설정, 중복 화면·문서 및 해당 앱 전용 테스트 등 86개는 작업 트리에서 제외했습니다. 원본 파일 목록은 Git에서 다음 명령으로 확인합니다.
+
+```sh
+git ls-tree -r --name-only 2be1fc23c2e75b2ea44c22ffbf8af90cae3b0324 -- legacy/
+```
+
+`legacy/spring/src/main/resources/db/migration/`의 V1·V2·V4·V5 SQL은 같은 파일명으로 `fastapi/tests/fixtures/spring_mysql/`에 옮겼습니다. test_upgrade.py가 이전 스키마를 구성할 때만 사용합니다. 운영 DB에는 실행하지 마세요.
